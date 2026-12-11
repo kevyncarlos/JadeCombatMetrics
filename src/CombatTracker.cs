@@ -4,11 +4,20 @@ namespace JadeCombatMetrics;
 
 public static class CombatTracker
 {
+    public static bool IsActive { get; set; }
     public static long TotalDamage { get; private set; }
     public static int HitCount { get; private set; }
     public static int CritCount { get; private set; }
     public static int MaxDamage { get; private set; }
     public static int LastHitDamage { get; private set; }
+
+    public static bool HasRef { get; private set; }
+    public static double RefDps { get; private set; }
+    public static long RefTotalDamage { get; private set; }
+    public static int RefMaxDamage { get; private set; }
+    public static double RefHitsPerSecond { get; private set; }
+    public static double RefCritRate { get; private set; }
+    public static double RefElapsedSeconds { get; private set; }
 
     private static DateTime? _firstHitUtc;
     private static DateTime? _lastHitUtc;
@@ -52,5 +61,28 @@ public static class CombatTracker
         LastHitDamage = 0;
         _firstHitUtc = null;
         _lastHitUtc = null;
+    }
+
+    public static void PinReferenceAndReset()
+    {
+        RefDps = AverageDps;
+        RefTotalDamage = TotalDamage;
+        RefMaxDamage = MaxDamage;
+        RefHitsPerSecond = HitsPerSecond;
+        RefCritRate = CritRatePercent;
+        RefElapsedSeconds = ElapsedSeconds;
+        HasRef = true;
+        Reset();
+    }
+
+    public static void ClearReference()
+    {
+        HasRef = false;
+        RefDps = 0;
+        RefTotalDamage = 0;
+        RefMaxDamage = 0;
+        RefHitsPerSecond = 0;
+        RefCritRate = 0;
+        RefElapsedSeconds = 0;
     }
 }
