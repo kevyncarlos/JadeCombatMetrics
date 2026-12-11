@@ -5,6 +5,7 @@
     {
       "id": "jade-combat-metrics",
       "name": "Jade Combat Metrics",
+      "author": "Yiegall",
       "description": "Painel de estatisticas de combate em tempo real (DPS, critico, hits/s) para o Project Jade.",
       "version": "1.2",
       "github": "https://github.com/kevyncarlos/JadeCombatMetrics",
