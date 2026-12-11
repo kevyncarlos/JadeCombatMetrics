@@ -12,7 +12,7 @@ public class Plugin : BasePlugin
 {
     public const string PluginGuid = "com.tiohub.jadecombatmetrics";
     public const string PluginName = "JadeCombatMetrics";
-    public const string PluginVersion = "1.0";
+    public const string PluginVersion = "1.1";
 
     public override void Load()
     {
@@ -63,7 +63,7 @@ public class MetricsOverlay : MonoBehaviour
     public MetricsOverlay(IntPtr ptr) : base(ptr) { }
 
     private bool _visible = false;
-    private Rect _windowRect = new(20, 260, 300, 245);
+    private Rect _windowRect = new(20, 260, 300, 262);
 
     private void OnGUI()
     {
@@ -101,6 +101,8 @@ public class MetricsOverlay : MonoBehaviour
         {
             CombatTracker.Reset();
         }
+
+        GUI.Label(new Rect(_windowRect.width - 82, _windowRect.height - 20, 74, 18), "by: Yiegall");
 
         GUI.DragWindow(new Rect(0, 0, _windowRect.width - 30, 24));
     }

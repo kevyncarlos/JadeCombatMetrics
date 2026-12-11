@@ -1,37 +1,39 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-10T18:15:00Z",
+  "generatedAt": "2026-12-11T04:13:00Z",
   "mods": [
     {
       "id": "jade-combat-metrics",
       "name": "Jade Combat Metrics",
       "description": "Painel de estatisticas de combate em tempo real (DPS, critico, hits/s) para o Project Jade.",
-      "version": "1.0",
+      "version": "1.1",
       "github": "https://github.com/kevyncarlos/JadeCombatMetrics",
       "image": "https://raw.githubusercontent.com/kevyncarlos/JadeCombatMetrics/v1.0/assets/card.png",
       "cover": "https://raw.githubusercontent.com/kevyncarlos/JadeCombatMetrics/v1.0/assets/cover.png",
       "longDescription": "Painel de estatisticas de combate em tempo real inspirado no Combat Metrics. Mostra DPS medio, dano total, maior hit, velocidade de ataque real (hits/s) e taxa de critico real. Pressione F8 para abrir ou fechar.",
       "richDescription": "Painel de estatisticas de combate em tempo real inspirado no **Combat Metrics**.\n\nMostra **DPS medio**, **dano total**, **maior hit**, **velocidade de ataque real (hits/s)** e **taxa de critico real**.\n\nPressione **F8** no jogo para abrir ou fechar a janela.",
       "changelog": [
+        "Adicionado credito by: Yiegall no canto inferior direito da janela",
         "Primeira versao publica",
         "Painel com DPS medio, dano total, maior hit, hits/s e taxa de critico real",
         "Atalho F8 para abrir/fechar e botao de Resetar Parse"
       ],
       "richChangelog": [
+        "Adicionado credito **by: Yiegall** no canto inferior direito da janela",
         "**Primeira versao publica**",
         "Painel com **DPS medio**, **dano total**, **maior hit**, **hits/s** e **taxa de critico real**",
         "Atalho **F8** para abrir/fechar e botao de **Resetar Parse**"
       ],
-      "packageUrl": "https://raw.githubusercontent.com/kevyncarlos/JadeCombatMetrics/v1.0/packages/JadeCombatMetrics-1.0.zip",
-      "sha256": "b3628e07d72b93d34163bcd1a787303f21466fb42c6f4535356f56ece95b9b6f",
-      "size": 4869,
+      "packageUrl": "https://raw.githubusercontent.com/kevyncarlos/JadeCombatMetrics/v1.1/packages/JadeCombatMetrics-1.1.zip",
+      "sha256": "434ca089e3e7a80fe1159483f8ac457766e01c2904503c25c9ca8e88b5362976",
+      "size": 5011,
       "requires": ["bepinex-6"],
       "gameMin": "0.60",
       "gameMax": "0.64",
       "versionFile": "BepInEx/config/jade-combat-metrics-version.txt",
       "disableMarker": "BepInEx/config/jade-combat-metrics.disabled",
       "dll": "BepInEx/plugins/JadeCombatMetrics.dll",
-      "notes": "Build oficial 1.0"
+      "notes": "Build oficial 1.1"
     }
   ]
 }
