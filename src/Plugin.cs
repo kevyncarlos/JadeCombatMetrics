@@ -1,5 +1,6 @@
 using System;
 using BepInEx;
+using BepInEx.Configuration;
 using BepInEx.Unity.IL2CPP;
 using HarmonyLib;
 using Il2CppInterop.Runtime.Injection;
@@ -12,10 +13,13 @@ public class Plugin : BasePlugin
 {
     public const string PluginGuid = "com.tiohub.jadecombatmetrics";
     public const string PluginName = "JadeCombatMetrics";
-    public const string PluginVersion = "1.2";
+    public const string PluginVersion = "1.3";
+
+    public static ConfigEntry<KeyCode> ToggleKey { get; private set; }
 
     public override void Load()
     {
+        ToggleKey = Config.Bind("Atalhos", "AbrirFechar", KeyCode.F8, "Tecla para abrir/fechar o Combat Metrics.");
         ClassInjector.RegisterTypeInIl2Cpp<MetricsOverlay>();
 
         var go = new GameObject("JadeCombatMetrics_Overlay");
@@ -118,7 +122,7 @@ public class MetricsOverlay : MonoBehaviour
     private void OnGUI()
     {
         var e = Event.current;
-        if (e != null && e.type == EventType.KeyDown && e.keyCode == KeyCode.F8)
+        if (e != null && e.type == EventType.KeyDown && e.keyCode == Plugin.ToggleKey.Value)
         {
             _visible = !_visible;
             CombatTracker.IsActive = _visible;
