@@ -1,38 +1,40 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T02:04:00Z",
+  "generatedAt": "2026-12-17T21:18:00Z",
   "mods": [
     {
       "id": "jade-combat-metrics",
       "name": "Jade Combat Metrics",
       "author": "Yiegall",
       "description": "Painel de estatisticas de combate em tempo real (DPS, critico, hits/s) para o Project Jade.",
-      "version": "1.4",
+      "version": "1.5",
       "github": "https://github.com/kevyncarlos/JadeCombatMetrics",
       "image": "https://raw.githubusercontent.com/kevyncarlos/JadeCombatMetrics/v1.0/assets/card.png",
       "cover": "https://raw.githubusercontent.com/kevyncarlos/JadeCombatMetrics/v1.0/assets/cover.png",
       "longDescription": "Painel de estatisticas de combate em tempo real inspirado no Combat Metrics. Mostra DPS medio, dano total, maior hit, velocidade de ataque real (hits/s) e taxa de critico real. Pressione F8 para abrir ou fechar.",
       "richDescription": "Painel de estatisticas de combate em tempo real inspirado no **Combat Metrics**.\n\nMostra **DPS medio**, **dano total**, **maior hit**, **velocidade de ataque real (hits/s)** e **taxa de critico real**.\n\nPressione **F8** no jogo para abrir ou fechar a janela.",
       "changelog": [
-        "Adicionado botao de ajuda (?) no canto superior direito explicando todas as funcoes",
-        "Atalho de abrir/fechar configuravel via BepInEx Config e Jade Keybind Manager",
-        "Comparacao lado a lado (Atual vs Referencia)"
+        "DPS Atual (janela 3s) e DPS Maximo (Pico 3s) ao lado do DPS Medio",
+        "Nova aba Defesa com Dano Recebido (DTPS), Cura (HPS), Bloqueios e Erros (Miss %)",
+        "Estatisticas de Hit Minimo, Media Normal e Media Critico",
+        "Historico das ultimas 10 lutas (< >) e botao Copiar Resumo para chat/Discord"
       ],
       "richChangelog": [
-        "Adicionado botao de ajuda (**?**) no canto superior direito explicando todas as funcoes",
-        "Atalho de abrir/fechar configuravel via **BepInEx Config** e **Jade Keybind Manager**",
-        "Comparacao lado a lado (**Atual** vs **Referencia**)"
+        "**DPS Atual (3s)** e **DPS Maximo (Pico 3s)** ao lado do DPS Medio",
+        "Nova aba **Defesa** com Dano Recebido (`DTPS`), Cura (`HPS`), Bloqueios e Erros (`Miss %`)",
+        "Estatisticas de **Hit Minimo**, **Media Normal** e **Media Critico**",
+        "**Historico das ultimas 10 lutas** (`<` `>`) e botao **Copiar Resumo** para chat/Discord"
       ],
-      "packageUrl": "https://raw.githubusercontent.com/kevyncarlos/JadeCombatMetrics/v1.4/packages/JadeCombatMetrics-1.4.zip",
-      "sha256": "427ea89a114a7e6023473de5a6569b7e6d6e4353d7e2257935e5639ceb29f900",
-      "size": 7049,
+      "packageUrl": "https://raw.githubusercontent.com/kevyncarlos/JadeCombatMetrics/v1.5/packages/JadeCombatMetrics-1.5.zip",
+      "sha256": "a42d182f0ff5d5952ecff448202ff245730ab33ed5becb7c77313003d441c432",
+      "size": 10329,
       "requires": ["bepinex-6"],
       "gameMin": "0.60",
       "gameMax": "0.64",
       "versionFile": "BepInEx/config/jade-combat-metrics-version.txt",
       "disableMarker": "BepInEx/config/jade-combat-metrics.disabled",
       "dll": "BepInEx/plugins/JadeCombatMetrics.dll",
-      "notes": "Build oficial 1.4"
+      "notes": "Build oficial 1.5"
     }
   ]
 }
