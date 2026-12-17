@@ -13,7 +13,7 @@ public class Plugin : BasePlugin
 {
     public const string PluginGuid = "com.tiohub.jadecombatmetrics";
     public const string PluginName = "JadeCombatMetrics";
-    public const string PluginVersion = "1.5";
+    public const string PluginVersion = "1.6";
 
     public static ConfigEntry<KeyCode> ToggleKey { get; private set; }
 
@@ -37,6 +37,42 @@ public class Plugin : BasePlugin
 
 public static class DamageHooks
 {
+    private static SimpleMove _cachedLocalPlayer;
+
+    private static uint GetLocalPlayerNetId()
+    {
+        if (_cachedLocalPlayer != null && _cachedLocalPlayer.isLocalPlayer)
+            return _cachedLocalPlayer.netId;
+
+        var players = UnityEngine.Object.FindObjectsOfType<SimpleMove>();
+        if (players != null)
+        {
+            foreach (var p in players)
+            {
+                if (p != null && p.isLocalPlayer)
+                {
+                    _cachedLocalPlayer = p;
+                    return p.netId;
+                }
+            }
+        }
+        return 0;
+    }
+
+    [HarmonyPatch(typeof(JadeMonster), "UserCode_RpcShowHit__Int32__Boolean__UInt32")]
+    [HarmonyPostfix]
+    public static void OnMonsterHit(JadeMonster __instance, int damage, bool critical, uint sourceId)
+    {
+        if (!CombatTracker.IsActive || __instance == null || damage <= 0) return;
+
+        uint localId = GetLocalPlayerNetId();
+        if (localId == 0 || !JadeRollingDamageWindow.IsOwnHit(localId, sourceId)) return;
+
+        string rawName = __instance.gameObject != null ? __instance.gameObject.name : "Alvo";
+        string cleanName = rawName.Replace("(Clone)", "").Trim();
+        CombatTracker.RecordTargetHit(__instance.netId, cleanName, damage, critical);
+    }
+
     [HarmonyPatch(typeof(DamageNumberSpawner), nameof(DamageNumberSpawner.Spawn),
         typeof(int), typeof(Vector3), typeof(FloatingDamageText.DamageStyle), typeof(bool), typeof(bool))]
     [HarmonyPostfix]
@@ -51,23 +87,17 @@ public static class DamageHooks
 
         switch (style)
         {
-            case FloatingDamageText.DamageStyle.XP:
-                return;
             case FloatingDamageText.DamageStyle.Heal:
                 CombatTracker.RecordHeal(amount);
-                return;
+                break;
             case FloatingDamageText.DamageStyle.Player:
                 CombatTracker.RecordDamageTaken(amount);
-                return;
+                break;
             case FloatingDamageText.DamageStyle.Blocked:
                 CombatTracker.RecordBlocked();
-                return;
+                break;
             case FloatingDamageText.DamageStyle.Miss:
                 CombatTracker.RecordMiss();
-                return;
-            default:
-                bool isCrit = style == FloatingDamageText.DamageStyle.Crit;
-                CombatTracker.RecordHit(amount, isCrit);
                 break;
         }
     }
@@ -89,13 +119,14 @@ public class MetricsOverlay : MonoBehaviour
     public MetricsOverlay(IntPtr ptr) : base(ptr) { }
 
     private static bool _visibleStatic = false;
-    private static Rect _windowRectStatic = new(20, 200, 320, 382);
+    private static Rect _windowRectStatic = new(20, 190, 325, 412);
     private bool _visible = false;
     private bool _showHelp = false;
     private int _tab = 0; // 0 = Dano, 1 = Defesa
-    private int _historyIndex = -1; // -1 = Ao Vivo, 0..N-1 = History[index]
+    private int _historyIndex = -1; // -1 = Ao Vivo
+    private int _targetIndex = -1;  // -1 = Todos (AoE), 0..N-1 = Targets[index]
     private float _copiedUntil = 0f;
-    private Rect _windowRect = new(20, 200, 320, 382);
+    private Rect _windowRect = new(20, 190, 325, 412);
     private bool _styled;
 
     public static bool IsMouseOverWindow(Vector2 screenPointer)
@@ -144,13 +175,14 @@ public class MetricsOverlay : MonoBehaviour
             {
                 _showHelp = false;
                 _historyIndex = -1;
+                _targetIndex = -1;
                 CombatTracker.Reset(archiveToHistory: true);
             }
             e.Use();
         }
 
-        _windowRect.width = CombatTracker.HasRef && !_showHelp ? 430 : 320;
-        _windowRect.height = _tab == 0 || _showHelp ? 388 : 318;
+        _windowRect.width = CombatTracker.HasRef && !_showHelp ? 435 : 325;
+        _windowRect.height = _tab == 0 || _showHelp ? 416 : 322;
         _visibleStatic = _visible;
         _windowRectStatic = _windowRect;
         if (!_visible) return;
@@ -170,14 +202,14 @@ public class MetricsOverlay : MonoBehaviour
     private void DrawWindow(int id)
     {
         if (GUI.Button(new Rect(_windowRect.width - 50, 2, 22, 18), "?"))
-        {
             _showHelp = !_showHelp;
-        }
+
         if (GUI.Button(new Rect(_windowRect.width - 26, 2, 22, 18), "X"))
         {
             _visible = false;
             _showHelp = false;
             _historyIndex = -1;
+            _targetIndex = -1;
             CombatTracker.IsActive = false;
             CombatTracker.Reset(archiveToHistory: true);
         }
@@ -185,18 +217,16 @@ public class MetricsOverlay : MonoBehaviour
         if (_showHelp)
         {
             string help =
-                "• Abas Dano / Defesa: alterna entre ofensivo e sobrevivência.\n" +
-                "• DPS Atual / Pico (3s): ritmo dos últimos 3s e maior pico atingido.\n" +
+                "• Só conta SEUS hits (via sourceId do servidor).\n" +
+                "• Seletor de Alvo (< >): alterne entre Todos (AoE) ou cada inimigo individualmente!\n" +
+                "• DPS Atual / Pico (3s): ritmo dos últimos 3s e maior pico.\n" +
+                "• Abas Dano / Defesa: ofensivo e sobrevivência (DTPS/HPS).\n" +
                 "• Histórico (< >): navega pelas últimas 10 lutas salvas.\n" +
-                "• Resetar: salva a luta no histórico e zera o atual.\n" +
-                "• Fixar Ref.: congela os dados na coluna Referência p/ comparar.\n" +
-                "• Copiar Resumo: copia uma linha pronta p/ colar no chat/Discord.\n" +
-                "• Fechar (X ou atalho): pausa a coleta (zero peso no jogo).";
+                "• Fixar Ref.: congela os dados na coluna Referência.\n" +
+                "• Copiar Resumo: copia o resultado do alvo selecionado.";
             GUI.Label(new Rect(12, 28, _windowRect.width - 24, _windowRect.height - 82), help);
             if (GUI.Button(new Rect(12, _windowRect.height - 50, _windowRect.width - 24, 24), "Voltar"))
-            {
                 _showHelp = false;
-            }
             GUI.Label(new Rect(_windowRect.width - 82, _windowRect.height - 24, 74, 20), "by: Yiegall");
             GUI.DragWindow(new Rect(0, 0, _windowRect.width - 54, 24));
             return;
@@ -214,10 +244,10 @@ public class MetricsOverlay : MonoBehaviour
         if (GUI.Button(new Rect(16 + halfW, 26, halfW, 22), _tab == 1 ? "[ Defesa ]" : "Defesa"))
             _tab = 1;
 
-        // History navigator: < | Ao Vivo / Luta #X | >
+        // History navigator
         if (GUI.Button(new Rect(12, 52, 28, 20), "<"))
         {
-            if (_historyIndex + 1 < CombatTracker.History.Count) _historyIndex++;
+            if (_historyIndex + 1 < CombatTracker.History.Count) { _historyIndex++; _targetIndex = -1; }
         }
         string histLabel = isLive
             ? $"Ao Vivo ({CombatTracker.History.Count} salvas)"
@@ -225,11 +255,36 @@ public class MetricsOverlay : MonoBehaviour
         GUI.Label(new Rect(46, 52, _windowRect.width - 92, 20), histLabel);
         if (GUI.Button(new Rect(_windowRect.width - 40, 52, 28, 20), ">"))
         {
-            if (_historyIndex > -1) _historyIndex--;
+            if (_historyIndex > -1) { _historyIndex--; _targetIndex = -1; }
         }
 
         float y = 76;
         const float h = 21;
+
+        TargetSnapshot activeTarget = snap.Overall;
+        if (_tab == 0)
+        {
+            // Target selector: Todos (AoE) vs Individual target
+            if (_targetIndex >= snap.Targets.Count) _targetIndex = -1;
+            if (GUI.Button(new Rect(12, y, 28, 20), "<"))
+            {
+                if (_targetIndex > -1) _targetIndex--;
+                else if (snap.Targets.Count > 0) _targetIndex = snap.Targets.Count - 1;
+            }
+            if (_targetIndex >= 0 && _targetIndex < snap.Targets.Count)
+                activeTarget = snap.Targets[_targetIndex];
+
+            string targetLabel = _targetIndex == -1
+                ? $"Alvo: Todos ({snap.Targets.Count})"
+                : $"Alvo {_targetIndex + 1}/{snap.Targets.Count}: {activeTarget.Name}";
+            GUI.Label(new Rect(46, y, _windowRect.width - 92, 20), targetLabel);
+            if (GUI.Button(new Rect(_windowRect.width - 40, y, 28, 20), ">"))
+            {
+                if (_targetIndex + 1 < snap.Targets.Count) _targetIndex++;
+                else _targetIndex = -1;
+            }
+            y += 24;
+        }
 
         if (hasRef)
         {
@@ -240,16 +295,21 @@ public class MetricsOverlay : MonoBehaviour
 
         if (_tab == 0)
         {
-            DrawRow(ref y, h, "DPS Médio:", $"{snap.AverageDps:N1}", hasRef ? $"{refSnap.AverageDps:N1}" : null);
-            DrawRow(ref y, h, "DPS Atual (3s):", isLive ? $"{CombatTracker.CurrentDps:N1}" : "-", hasRef ? "-" : null);
-            DrawRow(ref y, h, "DPS Máximo (3s):", $"{snap.PeakDps:N1}", hasRef ? $"{refSnap.PeakDps:N1}" : null);
-            DrawRow(ref y, h, "Dano Total:", $"{snap.TotalDamage:N0}", hasRef ? $"{refSnap.TotalDamage:N0}" : null);
-            DrawRow(ref y, h, "Maior Hit:", $"{snap.MaxDamage:N0}", hasRef ? $"{refSnap.MaxDamage:N0}" : null);
-            DrawRow(ref y, h, "Hit Mín / Méd:", $"{snap.MinDamage:N0} / {snap.AvgNormalHit:N0}", hasRef ? $"{refSnap.MinDamage:N0} / {refSnap.AvgNormalHit:N0}" : null);
-            DrawRow(ref y, h, "Média Crítico:", $"{snap.AvgCritHit:N0}", hasRef ? $"{refSnap.AvgCritHit:N0}" : null);
-            DrawRow(ref y, h, "Vel. Ataque:", $"{snap.HitsPerSecond:N2} hits/s", hasRef ? $"{refSnap.HitsPerSecond:N2} hits/s" : null);
-            DrawRow(ref y, h, "Crítico Real:", $"{snap.CritRatePercent:N1}%", hasRef ? $"{refSnap.CritRatePercent:N1}%" : null);
-            DrawRow(ref y, h, "Tempo:", $"{snap.ElapsedSeconds:N0}s", hasRef ? $"{refSnap.ElapsedSeconds:N0}s" : null);
+            var refT = hasRef ? refSnap.Overall : null;
+            double liveCurDps = isLive
+                ? CombatTracker.GetLiveCurrentDps(_targetIndex >= 0 ? activeTarget.NetId : (uint?)null)
+                : 0.0;
+
+            DrawRow(ref y, h, "DPS Médio:", $"{activeTarget.AverageDps:N1}", hasRef ? $"{refT.AverageDps:N1}" : null);
+            DrawRow(ref y, h, "DPS Atual (3s):", isLive ? $"{liveCurDps:N1}" : "-", hasRef ? "-" : null);
+            DrawRow(ref y, h, "DPS Máximo (3s):", $"{activeTarget.PeakDps:N1}", hasRef ? $"{refT.PeakDps:N1}" : null);
+            DrawRow(ref y, h, "Dano Total:", $"{activeTarget.TotalDamage:N0}", hasRef ? $"{refT.TotalDamage:N0}" : null);
+            DrawRow(ref y, h, "Maior Hit:", $"{activeTarget.MaxDamage:N0}", hasRef ? $"{refT.MaxDamage:N0}" : null);
+            DrawRow(ref y, h, "Hit Mín / Méd:", $"{activeTarget.MinDamage:N0} / {activeTarget.AvgNormalHit:N0}", hasRef ? $"{refT.MinDamage:N0} / {refT.AvgNormalHit:N0}" : null);
+            DrawRow(ref y, h, "Média Crítico:", $"{activeTarget.AvgCritHit:N0}", hasRef ? $"{refT.AvgCritHit:N0}" : null);
+            DrawRow(ref y, h, "Vel. Ataque:", $"{activeTarget.HitsPerSecond:N2} hits/s", hasRef ? $"{refT.HitsPerSecond:N2} hits/s" : null);
+            DrawRow(ref y, h, "Crítico Real:", $"{activeTarget.CritRatePercent:N1}%", hasRef ? $"{refT.CritRatePercent:N1}%" : null);
+            DrawRow(ref y, h, "Tempo:", $"{activeTarget.ElapsedSeconds:N0}s", hasRef ? $"{refT.ElapsedSeconds:N0}s" : null);
         }
         else
         {
@@ -266,12 +326,13 @@ public class MetricsOverlay : MonoBehaviour
         if (GUI.Button(new Rect(12, btnY, halfW, 24), "Resetar"))
         {
             _historyIndex = -1;
+            _targetIndex = -1;
             CombatTracker.Reset(archiveToHistory: true);
         }
         string copyText = Time.unscaledTime < _copiedUntil ? "Copiado!" : "Copiar Resumo";
         if (GUI.Button(new Rect(16 + halfW, btnY, halfW, 24), copyText))
         {
-            GUIUtility.systemCopyBuffer = CombatTracker.BuildClipboardSummary(snap);
+            GUIUtility.systemCopyBuffer = CombatTracker.BuildClipboardSummary(activeTarget, snap.Label);
             _copiedUntil = Time.unscaledTime + 1.5f;
         }
 
@@ -279,6 +340,7 @@ public class MetricsOverlay : MonoBehaviour
         {
             CombatTracker.PinReferenceAndReset(isLive ? null : snap);
             _historyIndex = -1;
+            _targetIndex = -1;
         }
         if (GUI.Button(new Rect(16 + halfW, btnY + 28, halfW, 24), "Limpar Ref."))
         {
