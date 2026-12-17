@@ -13,7 +13,7 @@ public class Plugin : BasePlugin
 {
     public const string PluginGuid = "com.tiohub.jadecombatmetrics";
     public const string PluginName = "JadeCombatMetrics";
-    public const string PluginVersion = "1.3";
+    public const string PluginVersion = "1.4";
 
     public static ConfigEntry<KeyCode> ToggleKey { get; private set; }
 
@@ -81,6 +81,7 @@ public class MetricsOverlay : MonoBehaviour
     private static bool _visibleStatic = false;
     private static Rect _windowRectStatic = new(20, 260, 340, 298);
     private bool _visible = false;
+    private bool _showHelp = false;
     private Rect _windowRect = new(20, 260, 340, 298);
     private bool _styled;
 
@@ -126,7 +127,11 @@ public class MetricsOverlay : MonoBehaviour
         {
             _visible = !_visible;
             CombatTracker.IsActive = _visible;
-            if (!_visible) CombatTracker.Reset();
+            if (!_visible)
+            {
+                _showHelp = false;
+                CombatTracker.Reset();
+            }
             e.Use();
         }
 
@@ -141,11 +146,35 @@ public class MetricsOverlay : MonoBehaviour
 
     private void DrawWindow(int id)
     {
+        if (GUI.Button(new Rect(_windowRect.width - 50, 2, 22, 18), "?"))
+        {
+            _showHelp = !_showHelp;
+        }
         if (GUI.Button(new Rect(_windowRect.width - 26, 2, 22, 18), "X"))
         {
             _visible = false;
+            _showHelp = false;
             CombatTracker.IsActive = false;
             CombatTracker.Reset();
+        }
+
+        if (_showHelp)
+        {
+            string help =
+                "• DPS / Total / Maior Hit: calculados só com a janela aberta.\n" +
+                "• Vel. Ataque / Crítico: medidos pelos hits reais.\n" +
+                "• Resetar Métricas: zera a medição atual.\n" +
+                "• Fixar Ref.: congela o atual na coluna Referência e zera o atual p/ comparar builds.\n" +
+                "• Limpar Ref.: remove a coluna de Referência.\n" +
+                "• Fechar (X ou atalho): pausa e limpa a coleta.";
+            GUI.Label(new Rect(12, 28, _windowRect.width - 24, _windowRect.height - 80), help);
+            if (GUI.Button(new Rect(12, _windowRect.height - 50, _windowRect.width - 24, 24), "Voltar"))
+            {
+                _showHelp = false;
+            }
+            GUI.Label(new Rect(_windowRect.width - 82, _windowRect.height - 24, 74, 20), "by: Yiegall");
+            GUI.DragWindow(new Rect(0, 0, _windowRect.width - 54, 24));
+            return;
         }
 
         float y = 26;
@@ -181,7 +210,7 @@ public class MetricsOverlay : MonoBehaviour
 
         GUI.Label(new Rect(_windowRect.width - 82, _windowRect.height - 24, 74, 20), "by: Yiegall");
 
-        GUI.DragWindow(new Rect(0, 0, _windowRect.width - 30, 24));
+        GUI.DragWindow(new Rect(0, 0, _windowRect.width - 54, 24));
     }
 
     private static void DrawRow(ref float y, float h, string label, string currentVal, string refVal)
