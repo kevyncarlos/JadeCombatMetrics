@@ -1,40 +1,40 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T21:33:00Z",
+  "generatedAt": "2026-12-18T20:06:00Z",
   "mods": [
     {
       "id": "jade-combat-metrics",
       "name": "Jade Combat Metrics",
       "author": "Yiegall",
       "description": "Painel de estatisticas de combate em tempo real (DPS, critico, hits/s) para o Project Jade.",
-      "version": "1.6",
+      "version": "1.7",
       "github": "https://github.com/kevyncarlos/JadeCombatMetrics",
       "image": "https://raw.githubusercontent.com/kevyncarlos/JadeCombatMetrics/v1.0/assets/card.png",
       "cover": "https://raw.githubusercontent.com/kevyncarlos/JadeCombatMetrics/v1.0/assets/cover.png",
       "longDescription": "Painel de estatisticas de combate em tempo real inspirado no Combat Metrics. Mostra DPS medio, dano total, maior hit, velocidade de ataque real (hits/s) e taxa de critico real. Pressione F8 para abrir ou fechar.",
       "richDescription": "Painel de estatisticas de combate em tempo real inspirado no **Combat Metrics**.\n\nMostra **DPS medio**, **dano total**, **maior hit**, **velocidade de ataque real (hits/s)** e **taxa de critico real**.\n\nPressione **F8** no jogo para abrir ou fechar a janela.",
       "changelog": [
-        "Separacao de dano por Alvo individual vs Todos (AoE) com seletor (< >)",
-        "Filtro exato por sourceId do servidor (so conta os seus proprios hits)",
-        "DPS Atual (3s), DPS Maximo (Pico 3s), aba Defesa (DTPS/HPS/Bloqueios/Miss)",
-        "Historico das ultimas 10 lutas e botao Copiar Resumo"
+        "Ocultar janela mantendo a contagem rodando com Shift+F8 ou botao '-'",
+        "Badge discreto no canto superior direito indicando gravacao em segundo plano",
+        "Visual unificado com bordas finas combinando com a interface nativa do jogo",
+        "Separacao de dano por Alvo individual vs Todos (AoE)"
       ],
       "richChangelog": [
-        "**Separacao de dano por Alvo individual** vs **Todos (AoE)** com seletor (`<` `>`)",
-        "**Filtro exato por `sourceId`** do servidor (so conta os seus proprios hits)",
-        "**DPS Atual (3s)**, **DPS Maximo (Pico 3s)** e aba **Defesa** (`DTPS`/`HPS`/`Bloqueios`/`Miss`)",
-        "**Historico das ultimas 10 lutas** e botao **Copiar Resumo**"
+        "**Ocultar sem zerar:** use **Shift+F8** ou o botao **`-`** para minimizar mantendo a contagem rodando",
+        "Badge discreto no canto superior direito indicando gravacao em segundo plano",
+        "Visual unificado com **bordas finas** combinando com a interface nativa do jogo",
+        "Separacao de dano por **Alvo individual** vs **Todos (AoE)**"
       ],
-      "packageUrl": "https://raw.githubusercontent.com/kevyncarlos/JadeCombatMetrics/v1.6/packages/JadeCombatMetrics-1.6.zip",
-      "sha256": "c3ab2ba2c2c82a8705cf3b5deb3797bcf7f554d2ff2cac84289a9496c1f39e93",
-      "size": 12578,
+      "packageUrl": "https://raw.githubusercontent.com/kevyncarlos/JadeCombatMetrics/v1.7/packages/JadeCombatMetrics-1.7.zip",
+      "sha256": "631fa8923e990bcf0f8450158ef94527da429805188e7c0b93616cdc0df40957",
+      "size": 13045,
       "requires": ["bepinex-6"],
       "gameMin": "0.60",
       "gameMax": "0.64",
       "versionFile": "BepInEx/config/jade-combat-metrics-version.txt",
       "disableMarker": "BepInEx/config/jade-combat-metrics.disabled",
       "dll": "BepInEx/plugins/JadeCombatMetrics.dll",
-      "notes": "Build oficial 1.6"
+      "notes": "Build oficial 1.7"
     }
   ]
 }

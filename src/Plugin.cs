@@ -13,7 +13,7 @@ public class Plugin : BasePlugin
 {
     public const string PluginGuid = "com.tiohub.jadecombatmetrics";
     public const string PluginName = "JadeCombatMetrics";
-    public const string PluginVersion = "1.6";
+    public const string PluginVersion = "1.7";
 
     public static ConfigEntry<KeyCode> ToggleKey { get; private set; }
 
@@ -136,10 +136,14 @@ public class MetricsOverlay : MonoBehaviour
         return _windowRectStatic.Contains(guiPos);
     }
 
-    private static Texture2D MakeTex(Color col)
+    private static Texture2D MakeBorderedTex(Color fill, Color border)
     {
-        var tex = new Texture2D(1, 1);
-        tex.SetPixel(0, 0, col);
+        const int s = 16;
+        var tex = new Texture2D(s, s, TextureFormat.RGBA32, false);
+        tex.filterMode = FilterMode.Point;
+        for (int y = 0; y < s; y++)
+            for (int x = 0; x < s; x++)
+                tex.SetPixel(x, y, (x == 0 || y == 0 || x == s - 1 || y == s - 1) ? border : fill);
         tex.Apply();
         tex.hideFlags = HideFlags.HideAndDontSave;
         return tex;
@@ -150,18 +154,23 @@ public class MetricsOverlay : MonoBehaviour
         if (_styled) return;
         _styled = true;
 
-        var winBg = MakeTex(new Color(0.08f, 0.08f, 0.10f, 0.92f));
+        var winBg = MakeBorderedTex(new Color(0.08f, 0.07f, 0.07f, 0.96f), new Color(0.24f, 0.20f, 0.16f, 1f));
         GUI.skin.window.normal.background = winBg;
         GUI.skin.window.onNormal.background = winBg;
-        GUI.skin.window.normal.textColor = new Color(0.88f, 0.76f, 0.48f, 1f);
+        GUI.skin.window.border = new RectOffset(2, 2, 2, 2);
+        GUI.skin.window.normal.textColor = new Color(0.92f, 0.87f, 0.76f, 1f);
 
-        GUI.skin.button.normal.background = MakeTex(new Color(0.16f, 0.16f, 0.20f, 0.95f));
-        GUI.skin.button.hover.background = MakeTex(new Color(0.24f, 0.22f, 0.18f, 1f));
-        GUI.skin.button.active.background = MakeTex(new Color(0.30f, 0.26f, 0.16f, 1f));
-        GUI.skin.button.normal.textColor = new Color(0.92f, 0.88f, 0.78f, 1f);
+        var btnNorm = MakeBorderedTex(new Color(0.08f, 0.05f, 0.09f, 0.98f), new Color(0.26f, 0.22f, 0.26f, 1f));
+        var btnHover = MakeBorderedTex(new Color(0.16f, 0.12f, 0.14f, 1f), new Color(0.55f, 0.45f, 0.28f, 1f));
+        var btnActive = MakeBorderedTex(new Color(0.22f, 0.17f, 0.14f, 1f), new Color(0.75f, 0.62f, 0.35f, 1f));
+        GUI.skin.button.normal.background = btnNorm;
+        GUI.skin.button.hover.background = btnHover;
+        GUI.skin.button.active.background = btnActive;
+        GUI.skin.button.border = new RectOffset(2, 2, 2, 2);
+        GUI.skin.button.normal.textColor = new Color(0.94f, 0.91f, 0.85f, 1f);
         GUI.skin.button.hover.textColor = new Color(1f, 0.90f, 0.60f, 1f);
 
-        GUI.skin.label.normal.textColor = new Color(0.90f, 0.89f, 0.86f, 1f);
+        GUI.skin.label.normal.textColor = new Color(0.90f, 0.88f, 0.83f, 1f);
     }
 
     private void OnGUI()
@@ -169,23 +178,61 @@ public class MetricsOverlay : MonoBehaviour
         var e = Event.current;
         if (e != null && e.type == EventType.KeyDown && e.keyCode == Plugin.ToggleKey.Value)
         {
-            _visible = !_visible;
-            CombatTracker.IsActive = _visible;
-            if (!_visible)
+            if (e.shift)
             {
-                _showHelp = false;
-                _historyIndex = -1;
-                _targetIndex = -1;
-                CombatTracker.Reset(archiveToHistory: true);
+                // Shift + F8: hide/show WITHOUT stopping or resetting!
+                if (!_visible && !CombatTracker.IsActive)
+                {
+                    _visible = true;
+                    CombatTracker.IsActive = true;
+                }
+                else
+                {
+                    _visible = !_visible;
+                    CombatTracker.IsActive = true;
+                }
+            }
+            else
+            {
+                if (!_visible && CombatTracker.IsActive)
+                {
+                    // Reopen from background recording without resetting
+                    _visible = true;
+                }
+                else
+                {
+                    _visible = !_visible;
+                    CombatTracker.IsActive = _visible;
+                    if (!_visible)
+                    {
+                        _showHelp = false;
+                        _historyIndex = -1;
+                        _targetIndex = -1;
+                        CombatTracker.Reset(archiveToHistory: true);
+                    }
+                }
             }
             e.Use();
         }
 
-        _windowRect.width = CombatTracker.HasRef && !_showHelp ? 435 : 325;
-        _windowRect.height = _tab == 0 || _showHelp ? 416 : 322;
+        _windowRect.width = CombatTracker.HasRef && !_showHelp ? 455 : 355;
+        _windowRect.height = _tab == 0 || _showHelp ? 426 : 332;
         _visibleStatic = _visible;
         _windowRectStatic = _windowRect;
-        if (!_visible) return;
+
+        if (!_visible)
+        {
+            if (CombatTracker.IsActive)
+            {
+                EnsureStyles();
+                var badgeRect = new Rect(Screen.width - 215, 16, 200, 24);
+                if (GUI.Button(badgeRect, $"● Gravando DPS (Shift+{Plugin.ToggleKey.Value})"))
+                {
+                    _visible = true;
+                }
+            }
+            return;
+        }
 
         EnsureStyles();
         _windowRect = GUI.Window(84921, _windowRect, (GUI.WindowFunction)DrawWindow, $"Combat Metrics ({Plugin.ToggleKey.Value})");
@@ -201,6 +248,11 @@ public class MetricsOverlay : MonoBehaviour
 
     private void DrawWindow(int id)
     {
+        if (GUI.Button(new Rect(_windowRect.width - 74, 2, 22, 18), "-"))
+        {
+            _visible = false;
+            CombatTracker.IsActive = true;
+        }
         if (GUI.Button(new Rect(_windowRect.width - 50, 2, 22, 18), "?"))
             _showHelp = !_showHelp;
 
@@ -217,18 +269,18 @@ public class MetricsOverlay : MonoBehaviour
         if (_showHelp)
         {
             string help =
-                "• Só conta SEUS hits (via sourceId do servidor).\n" +
-                "• Seletor de Alvo (< >): alterne entre Todos (AoE) ou cada inimigo individualmente!\n" +
+                $"• {Plugin.ToggleKey.Value} ou X: fecha, pausa e zera a contagem.\n" +
+                $"• Shift+{Plugin.ToggleKey.Value} ou '-': oculta a janela mantendo a contagem rodando!\n" +
+                "• Seletor de Alvo (< >): alterne entre Todos (AoE) ou cada inimigo.\n" +
                 "• DPS Atual / Pico (3s): ritmo dos últimos 3s e maior pico.\n" +
                 "• Abas Dano / Defesa: ofensivo e sobrevivência (DTPS/HPS).\n" +
                 "• Histórico (< >): navega pelas últimas 10 lutas salvas.\n" +
-                "• Fixar Ref.: congela os dados na coluna Referência.\n" +
-                "• Copiar Resumo: copia o resultado do alvo selecionado.";
+                "• Fixar Ref. / Copiar Resumo: compara builds e copia pro chat.";
             GUI.Label(new Rect(12, 28, _windowRect.width - 24, _windowRect.height - 82), help);
             if (GUI.Button(new Rect(12, _windowRect.height - 50, _windowRect.width - 24, 24), "Voltar"))
                 _showHelp = false;
             GUI.Label(new Rect(_windowRect.width - 82, _windowRect.height - 24, 74, 20), "by: Yiegall");
-            GUI.DragWindow(new Rect(0, 0, _windowRect.width - 54, 24));
+            GUI.DragWindow(new Rect(0, 0, _windowRect.width - 78, 24));
             return;
         }
 
@@ -347,8 +399,9 @@ public class MetricsOverlay : MonoBehaviour
             CombatTracker.ClearReference();
         }
 
+        GUI.Label(new Rect(12, _windowRect.height - 24, _windowRect.width - 96, 20), $"Shift+{Plugin.ToggleKey.Value} ou '-': minimiza sem zerar");
         GUI.Label(new Rect(_windowRect.width - 82, _windowRect.height - 24, 74, 20), "by: Yiegall");
-        GUI.DragWindow(new Rect(0, 0, _windowRect.width - 54, 24));
+        GUI.DragWindow(new Rect(0, 0, _windowRect.width - 78, 24));
     }
 
     private static void DrawRow(ref float y, float h, string label, string currentVal, string refVal)
